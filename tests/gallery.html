@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Shape gallery</title>
+<iframe id="app" style="position:fixed;inset:0;width:100vw;height:100vh;border:0"></iframe>
+<script type="module">
+localStorage.clear();
+['basic', 'deco', 'laser'].forEach(c => localStorage.setItem('ld.cat-' + c, '1'));
+const frame = document.getElementById('app');
+frame.src = 'index.html';
+await new Promise(r => (frame.onload = r));
+const w = frame.contentWindow;
+for (let i = 0; i < 50 && !w.LD?.addShape; i++) await new Promise(r => setTimeout(r, 100));
+const c = w.LD.canvas, PX = 96;
+let x = 0.5, y = 0.5, rowH = 0;
+for (const b of w.document.querySelectorAll('#shape-cats [data-shape]')) {
+  b.click();
+  const o = c.getActiveObject(), bb = w.LD.geomBBox(o);
+  if (x + bb.width / PX > 23.5) { x = 0.5; y += rowH + 0.5; rowH = 0; }
+  w.LD.setGeom('x', String(x)); w.LD.setGeom('y', String(y));
+  x += bb.width / PX + 0.5; rowH = Math.max(rowH, bb.height / PX);
+  if (['Gear', 'Ring', 'Flower', 'Keychain tag'].includes(o.lname)) { w.LD.setMode('engrave'); o.set('engStyle', 'fill'); }
+}
+c.discardActiveObject();
+w.LD.canvas.fire('selection:cleared');
+w.document.getElementById('zoom-fit').click();
+c.requestRenderAll();
+</script>

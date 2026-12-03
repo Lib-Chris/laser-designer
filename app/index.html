@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laser Designer</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2v7" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/><path d="M4 14h16v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 14l3-4 3 4" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <span>Laser Designer</span>
+  </div>
+  <input id="doc-name" class="doc-name" value="Untitled design" aria-label="Design name" spellcheck="false">
+  <nav class="actions">
+    <button id="btn-new" title="New design">New</button>
+    <button id="btn-open" title="Open a saved design (.laser.json)">Open</button>
+    <button id="btn-save" title="Save this design to a file (Ctrl/⌘+S)">Save</button>
+    <span class="sep"></span>
+    <button id="btn-import" title="Add an SVG, PNG or JPG">Import</button>
+    <button id="btn-export-svg" title="Download the job as SVG">SVG</button>
+    <button id="btn-export-pdf" title="Download the job as PDF">PDF</button>
+    <span class="sep"></span>
+    <button id="btn-undo" class="icon" title="Undo (Ctrl/⌘+Z)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button id="btn-redo" class="icon" title="Redo (Ctrl/⌘+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </nav>
+  <div class="spacer"></div>
+  <button id="btn-settings" class="icon" title="Settings"><svg viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <button id="btn-send" class="primary">Send to laser</button>
+</header>
+
+<main class="layout">
+  <aside class="left panel-col">
+    <section class="panel">
+      <h3>Add</h3>
+      <div class="tool-row">
+        <button id="tool-text" class="tool" title="Add text (T)"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 6V4h14v2M12 4v16M9 20h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Text</span></button>
+        <button id="tool-image" class="tool" title="Add a picture to engrave"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Image</span></button>
+      </div>
+    </section>
+    <section class="panel">
+      <h3>Shapes</h3>
+      <div id="shape-cats"></div>
+      <p class="hint">Click a shape to add it. New shapes are set to <b class="cut-text">Cut</b>; switched to <b>Engrave</b>, they engrave their outline at the line width you choose. New text is engraved filled.</p>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="ruler-corner" id="ruler-unit">in</div>
+    <canvas id="ruler-x" class="ruler"></canvas>
+    <canvas id="ruler-y" class="ruler"></canvas>
+    <div id="canvas-wrap">
+      <canvas id="c"></canvas>
+      <div class="zoom" role="toolbar" aria-label="Zoom">
+        <button id="zoom-out" title="Zoom out (Ctrl/⌘ −)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button id="zoom-label" title="Actual size (100%)">100%</button>
+        <button id="zoom-in" title="Zoom in (Ctrl/⌘ +)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <span class="zsep"></span>
+        <button id="zoom-fit" title="Fit the whole bed (Ctrl/⌘ 0)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Fit</span></button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="right panel-col">
+    <section class="panel" id="props-empty">
+      <h3>Design</h3>
+      <div id="design-summary" class="summary"></div>
+      <ul class="tips">
+        <li>Click a shape or <b>Text</b> on the left to add it.</li>
+        <li>Pick <b>Cut</b> or <b>Engrave</b> for each item here.</li>
+        <li>Scroll to move around; <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll or pinch to zoom; hold <kbd>Space</kbd> and drag to pan.</li>
+        <li>Drag corners to resize (hold <kbd>Shift</kbd> to stretch).</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="props-sel" hidden>
+      <div class="sel-title" id="sel-title"></div>
+
+      <label class="label">Operation</label>
+      <div class="seg mode" id="p-mode">
+        <button data-mode="cut"><span class="dot cut"></span>Cut</button>
+        <button data-mode="engrave"><span class="dot eng"></span>Engrave</button>
+      </div>
+      <p class="note" id="mode-note"></p>
+
+      <div id="eng-opts">
+        <label class="field" id="row-engwidth"><span>Line width</span><input id="p-engwidth" type="number" step="0.005" min="0.002"><em class="u"></em></label>
+        <div class="seg small" id="p-engstyle">
+          <button data-style="outline">Outline</button>
+          <button data-style="fill">Filled</button>
+        </div>
+      </div>
+
+      <h4>Size and position (<span class="u"></span>)</h4>
+      <div class="geom">
+        <label class="field"><span>X</span><input id="p-x" type="number" step="0.01"></label>
+        <label class="field"><span>Y</span><input id="p-y" type="number" step="0.01"></label>
+        <span></span>
+        <label class="field"><span>W</span><input id="p-w" type="number" step="0.01" min="0"></label>
+        <label class="field"><span>H</span><input id="p-h" type="number" step="0.01" min="0"></label>
+        <button id="p-lock" class="lock on" title="Keep proportions when typing a width or height"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <label class="field rot"><span>Rotate</span><input id="p-rot" type="number" step="1"><em>°</em></label>
+      </div>
+
+      <div id="shape-opts">
+        <h4>Shape</h4>
+        <label class="field" data-for="polygon"><span>Sides</span><input id="p-sides" type="number" min="3" max="24" step="1"></label>
+        <label class="field" data-for="star"><span>Points</span><input id="p-points" type="number" min="3" max="24" step="1"></label>
+        <label class="field" data-for="star"><span>Inner size</span><input id="p-inner" type="number" min="5" max="95" step="5"><em>%</em></label>
+        <label class="field" data-for="rect"><span>Corner radius</span><input id="p-radius" type="number" min="0" step="0.05"><em class="u"></em></label>
+        <label class="field" data-for="plus ring"><span>Thickness</span><input id="p-thick" type="number" min="5" max="90" step="5"><em>%</em></label>
+        <label class="field" data-for="flower"><span>Petals</span><input id="p-petals" type="number" min="3" max="24" step="1"></label>
+        <label class="field" data-for="gear"><span>Teeth</span><input id="p-teeth" type="number" min="6" max="60" step="1"></label>
+        <label class="field" data-for="gear pricetag keychain ornament"><span>Hole size</span><input id="p-hole" type="number" min="0" step="0.0625"><em class="u"></em></label>
+      </div>
+
+      <div id="text-opts">
+        <h4>Text</h4>
+        <textarea id="p-text" rows="2" spellcheck="false"></textarea>
+        <label class="field wide"><span>Font</span><select id="p-font"></select></label>
+        <div id="font-preview" class="font-preview">Aa Bb Cc 123</div>
+        <label class="field wide"><span>Style</span><select id="p-weight"></select></label>
+        <label class="field"><span>Size</span><input id="p-size" type="number" min="4" step="1"><em>pt</em></label>
+        <label class="field"><span>Line spacing</span><input id="p-lineh" type="number" min="0.5" max="4" step="0.05"><em>×</em></label>
+        <label class="field"><span>Letter spacing</span><input id="p-spacing" type="number" step="0.5"><em>pt</em></label>
+        <div class="seg small" id="p-align">
+          <button data-align="left">Left</button><button data-align="center">Center</button><button data-align="right">Right</button>
+        </div>
+        <p class="note" id="text-note"></p>
+      </div>
+
+      <div id="image-opts">
+        <details class="acc" id="acc-clean">
+        <summary><span class="acc-title">Clean up background</span><span class="acc-sub">Stop a white-looking background from being etched</span></summary>
+        <div class="acc-body">
+        <label class="field"><span>Tolerance</span><input id="c-tol" type="range" min="1" max="60" step="1"><em id="c-tol-v"></em></label>
+        <label class="check"><input id="c-all" type="checkbox"> Also inside the picture</label>
+        <div class="btn-grid two-btn">
+          <button id="c-run">Clean background</button>
+          <button id="c-reset">Restore original</button>
+        </div>
+
+        </div>
+        </details>
+        <details class="acc" id="acc-trace">
+        <summary><span class="acc-title">Trace and cut</span><span class="acc-sub">Cut out around the picture</span></summary>
+        <div class="acc-body">
+        <label class="field"><span>Find shape by</span><select id="t-mode">
+          <option value="auto">Automatic</option>
+          <option value="alpha">Transparent background</option>
+          <option value="background">Background color</option>
+        </select></label>
+        <label class="field" id="row-sens"><span>Sensitivity</span><input id="t-sens" type="range" min="1" max="100" step="1"></label>
+        <label class="field"><span>Offset</span><input id="t-offset" type="number" min="0" step="0.0625"><em class="u"></em></label>
+        <label class="field"><span>Smoothing</span><select id="t-smooth">
+          <option value="0">None</option><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option>
+        </select></label>
+        <label class="check"><input id="t-holes" type="checkbox"> Also cut inner holes</label>
+        <button id="t-run" class="primary wide-btn">Make cut outline</button>
+        </div>
+        </details>
+      </div>
+
+      <h4>Arrange</h4>
+      <div class="btn-grid">
+        <button data-act="duplicate" title="Ctrl/⌘+D">Duplicate</button>
+        <button data-act="delete" title="Delete">Delete</button>
+        <button data-act="front">To front</button>
+        <button data-act="back">To back</button>
+        <button data-act="flipx">Flip ↔</button>
+        <button data-act="flipy">Flip ↕</button>
+        <button data-act="group" title="Ctrl/⌘+G">Group</button>
+        <button data-act="ungroup" title="Ctrl/⌘+Shift+G">Ungroup</button>
+      </div>
+      <label class="label" id="align-label">Align</label>
+      <div class="align-row">
+        <button data-align-to="left" title="Align left"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 3v18" stroke="currentColor" stroke-width="2"/><rect x="7" y="6" width="12" height="4" fill="currentColor"/><rect x="7" y="14" width="7" height="4" fill="currentColor"/></svg></button>
+        <button data-align-to="hcenter" title="Align centers horizontally"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v18" stroke="currentColor" stroke-width="2"/><rect x="5" y="6" width="14" height="4" fill="currentColor"/><rect x="8" y="14" width="8" height="4" fill="currentColor"/></svg></button>
+        <button data-align-to="right" title="Align right"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 3v18" stroke="currentColor" stroke-width="2"/><rect x="5" y="6" width="12" height="4" fill="currentColor"/><rect x="10" y="14" width="7" height="4" fill="currentColor"/></svg></button>
+        <button data-align-to="top" title="Align top"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 4h18" stroke="currentColor" stroke-width="2"/><rect x="6" y="7" width="4" height="12" fill="currentColor"/><rect x="14" y="7" width="4" height="7" fill="currentColor"/></svg></button>
+        <button data-align-to="vcenter" title="Align middles vertically"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 12h18" stroke="currentColor" stroke-width="2"/><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="8" width="4" height="8" fill="currentColor"/></svg></button>
+        <button data-align-to="bottom" title="Align bottom"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 20h18" stroke="currentColor" stroke-width="2"/><rect x="6" y="5" width="4" height="12" fill="currentColor"/><rect x="14" y="10" width="4" height="7" fill="currentColor"/></svg></button>
+      </div>
+      <button class="wide-btn" data-act="center">Center on the bed</button>
+    </section>
+
+    <section class="panel layers-panel">
+      <div class="layers-head">
+        <h3>Layers</h3>
+        <button id="layers-group" title="Group the selected items (Ctrl/⌘+G)">Group</button>
+        <button id="layers-ungroup" title="Ungroup (Ctrl/⌘+Shift+G)">Ungroup</button>
+      </div>
+      <ul id="layers" class="layers"></ul>
+    </section>
+  </aside>
+</main>
+
+<footer class="statusbar">
+  <span id="status-bed"></span>
+  <span id="status-pos"></span>
+  <div class="spacer"></div>
+  <span id="status-msg"></span>
+</footer>
+
+<dialog id="dlg-settings" class="dialog">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <fieldset>
+      <legend>Laser bed (design area)</legend>
+      <div class="two">
+        <label class="field"><span>Width</span><input id="s-bedw" type="number" step="any" min="1" required><em class="u"></em></label>
+        <label class="field"><span>Height</span><input id="s-bedh" type="number" step="any" min="1" required><em class="u"></em></label>
+      </div>
+      <p class="note">Match your laser's bed. Positions on the bed are where the laser will cut, measured from the top-left corner.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Units and grid</legend>
+      <div class="two">
+        <label class="field"><span>Units</span><select id="s-units"><option value="in">Inches</option><option value="mm">Millimeters</option></select></label>
+        <label class="field"><span>Grid</span><input id="s-grid" type="number" step="any" min="0.01"><em class="u"></em></label>
+      </div>
+      <label class="check"><input id="s-showgrid" type="checkbox"> Show grid</label>
+      <label class="check"><input id="s-snap" type="checkbox"> Snap to grid when moving</label>
+    </fieldset>
+    <fieldset>
+      <legend>Laser output</legend>
+      <div class="two">
+        <label class="field"><span>Cut line color</span><input id="s-cutcolor" type="color"></label>
+        <label class="field"><span>Cut line width</span><input id="s-cutwidth" type="number" step="0.0005" min="0.0001"><em>in</em></label>
+        <label class="field"><span>Engrave color</span><input id="s-engcolor" type="color"></label>
+        <label class="field"><span>Engrave line width</span><input id="s-engwidth" type="number" step="0.005" min="0.001"><em>in</em></label>
+      </div>
+      <p class="note">The Epilog driver cuts (vector) any line 0.001 in wide or thinner and engraves (raster) everything else.</p>
+    </fieldset>
+    <div class="dialog-actions">
+      <button value="reset" id="s-reset" class="link">Reset to defaults</button>
+      <div class="spacer"></div>
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="ok" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-send" class="dialog">
+  <form method="dialog">
+    <h2>Send to laser</h2>
+    <div id="send-summary"></div>
+    <ol class="steps" id="send-steps"></ol>
+    <div class="dialog-actions">
+      <button value="cancel">Close</button>
+      <div class="spacer"></div>
+      <button value="svg" type="button" id="send-svg">Download SVG</button>
+      <button value="pdf" type="button" id="send-pdf">Download PDF</button>
+      <button value="print" type="button" id="send-print" class="primary">Print…</button>
+    </div>
+  </form>
+</dialog>
+
+<input type="file" id="file-open" accept=".json,application/json" hidden>
+<input type="file" id="file-import" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+<input type="file" id="file-image" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+</body>
+</html>

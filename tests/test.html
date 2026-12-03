@@ -1,0 +1,282 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Laser Designer tests</title>
+<pre id="out">running</pre>
+<pre id="pdf"></pre>
+<pre id="svg"></pre>
+<iframe id="app" style="position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#fff"></iframe>
+<script type="module">
+const out = [];
+const ok = (cond, msg) => out.push((cond ? 'PASS ' : 'FAIL ') + msg);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+localStorage.clear();
+const params = new URLSearchParams(location.search);
+const frame = document.getElementById('app');
+frame.src = 'index.html';
+await new Promise(r => (frame.onload = r));
+const w = frame.contentWindow;
+for (let i = 0; i < 50 && !w.LD?.addText; i++) await sleep(100);
+const LD = w.LD, c = LD.canvas, PX = 96;
+const inch = v => Math.round((v / PX) * 1000) / 1000;
+try {
+  ['Square', 'Rounded square', 'Circle', 'Triangle', 'Diamond', 'Pentagon', 'Hexagon', 'Octagon', 'Star', 'Heart', 'Arrow', 'Plus', 'Speech bubble', 'Line']
+    .forEach(l => LD.addShape(l));
+  ok(c.getObjects().length === 14, 'added 14 shapes: ' + c.getObjects().length);
+  ok(c.getObjects().every(o => o.lmode === 'cut' && o.stroke === '#ff0000'), 'shapes default to cut, red');
+
+  const sq = c.getObjects()[0];
+  LD.reselect([sq]);
+  LD.setGeom('w', '3');
+  let b = LD.geomBBox(sq);
+  ok(inch(b.width) === 3 && inch(b.height) === 3 && sq.scaleX === 1, `square resized to 3x3 and baked (${inch(b.width)}x${inch(b.height)}, scale ${sq.scaleX})`);
+  LD.setGeom('x', '1'); LD.setGeom('y', '2');
+  b = LD.geomBBox(sq);
+  ok(inch(b.left) === 1 && inch(b.top) === 2, `square moved to 1,2 (${inch(b.left)},${inch(b.top)})`);
+
+  const rr = c.getObjects()[1];
+  LD.reselect([rr]);
+  LD.setGeom('w', '4');
+  ok(rr.params.radius === 0.25 && rr.scaleX === 1 && inch(rr.width) === 4, 'rounded square keeps 0.25 radius when resized');
+  LD.setShapeParam('radius', '0.5');
+  ok(rr.params.radius === 0.5 && inch(rr.width) === 4, 'corner radius edited');
+
+  const hex = c.getObjects()[6];
+  LD.reselect([hex]);
+  LD.setShapeParam('sides', '7');
+  ok(hex.params.sides === 7 && inch(hex.width) === 2, 'hexagon -> 7 sides, same size');
+
+  const heart = c.getObjects()[9];
+  LD.reselect([heart]);
+  LD.setMode('engrave');
+  ok(heart.lmode === 'engrave' && !heart.fill && heart.stroke === '#000000' && Math.abs(heart.strokeWidth - 0.1 * PX) < 1e-9, 'heart set to engrave: black outline 0.1 in, not filled');
+  LD.setEngWidth('0.05');
+  ok(heart.engWidth === 0.05 && Math.abs(heart.strokeWidth - 0.05 * PX) < 1e-9, 'engrave line width changed to 0.05 in');
+  LD.setEngWidth('0.001');
+  ok(heart.engWidth === 0.05, 'engrave width at or below the cut width is refused');
+
+  await LD.addText();
+  const t = c.getActiveObject();
+  ok(t.kind === 'text' && t.lmode === 'engrave' && t.path.length > 10, 'text added as outlines, engrave');
+  await LD.setTextParam('text', 'Hello\nWorld');
+  await LD.setTextParam('font', 'Lobster');
+  ok(t.params.font === 'Lobster' && t.params.weight === 400, 'font changed to Lobster, weight 400');
+  b = LD.geomBBox(t);
+  ok(b.height > b.width * 0.4 && inch(b.height) > 1.5, `two-line text size ${inch(b.width)} x ${inch(b.height)} in`);
+
+  await LD.undo();
+  ok(c.getObjects().find(o => o.kind === 'text').params.font === 'Montserrat', 'undo restores the font');
+  await LD.redo();
+  ok(c.getObjects().find(o => o.kind === 'text').params.font === 'Lobster', 'redo');
+
+  const [a1, a2] = c.getObjects().slice(2, 4);
+  LD.reselect([a1, a2]);
+  LD.align('left');
+  ok(Math.abs(LD.geomBBox(a1).left - LD.geomBBox(a2).left) < 0.01, 'align left of two objects');
+  LD.reselect([a1, a2]);
+  LD.ACTIONS.group();
+  const g = c.getActiveObject();
+  ok(g.type === 'group' && c.getObjects().length === 14, 'grouped');
+  LD.setMode('engrave');
+  ok(g.getObjects().every(o => o.lmode === 'engrave'), 'mode applies to group children');
+  LD.ACTIONS.ungroup();
+  ok(c.getObjects().length === 15, 'ungrouped');
+
+  // zoom does not move cut geometry
+  const before = LD.geomBBox(sq);
+  c.setZoom(3); w.document.getElementById('zoom-in').click(); w.document.getElementById('zoom-fit').click();
+  const after = LD.geomBBox(sq);
+  ok(Math.abs(before.left - after.left) < 1e-6 && Math.abs(before.width - after.width) < 1e-6, 'zooming leaves geometry unchanged');
+
+  // a stretched (unbaked, scaled) text and a scaled group: hairline still exact
+  const t2 = c.getObjects().find(o => o.kind === 'text');
+  t2.set({ scaleX: 2, scaleY: 2 });
+  LD.reselect([t2]); LD.setMode('cut');
+
+  const svg = LD.buildSVG();
+  document.getElementById('svg').textContent = svg;
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  const root = doc.documentElement;
+  ok(root.getAttribute('width') === '24in' && root.getAttribute('viewBox') === '0 0 2304 2304', 'SVG is 24x24 in, 96 units/in');
+  const paths = [...doc.querySelectorAll('path')];
+  const cuts = paths.filter(p => /stroke: rgb\(255,0,0\)/.test(p.getAttribute('style')));
+  const engr = paths.filter(p => /stroke: rgb\(0,0,0\)/.test(p.getAttribute('style')));
+  ok(cuts.length === 12 && engr.length === 3, `SVG has ${cuts.length} cut and ${engr.length} engrave paths`);
+  ok(!paths.some(p => /fill: rgb\(0,0,0\)/.test(p.getAttribute('style'))), 'no engraved shape is filled');
+  const hw = engr.map(p => parseFloat(p.getAttribute('style').match(/stroke-width: ([\d.e-]+)/)[1]));
+  ok(hw.includes(0.05 * PX) && hw.filter(x => Math.abs(x - 0.1 * PX) < 1e-6).length === 2, 'engrave line widths in the SVG: ' + hw.map(x => (x / PX).toFixed(3)).join(', ') + ' in');
+  // effective width = stroke-width * scale of the element (text is scaled 2x)
+  const widths = cuts.map(p => {
+    const sw = parseFloat(p.getAttribute('style').match(/stroke-width: ([\d.e-]+)/)[1]);
+    const m = (p.closest('g')?.getAttribute('transform') || '').match(/matrix\(([^)]+)\)/);
+    const s = m ? Math.hypot(...m[1].split(/[ ,]+/).slice(0, 2).map(Number)) : 1;
+    return sw * s;
+  });
+  ok(widths.every(x => Math.abs(x - 0.096) < 1e-4), 'every cut line is 0.001 in after transforms: ' + [...new Set(widths.map(x => x.toFixed(4)))].join(','));
+  ok(!/vector-effect/.test(svg), 'no non-scaling-stroke in export');
+  ok(Math.abs(c.getObjects()[0].strokeWidth - 1.25 / c.getZoom()) < 1e-9 && c.getObjects()[0].strokeUniform, 'display style restored after export');
+
+  const pdf = await LD.svgToPDF(svg, 24, 24);
+  const buf = pdf.output('arraybuffer');
+  ok(buf.byteLength > 1000, 'PDF made: ' + buf.byteLength + ' bytes');
+  let bin = '';
+  new Uint8Array(buf).forEach(x => (bin += String.fromCharCode(x)));
+  document.getElementById('pdf').textContent = btoa(bin);
+
+  // click-through: text behind an open heart can be clicked through the heart's empty middle
+  w.LD.canvas.discardActiveObject();
+  await LD.addText();
+  const tx = c.getActiveObject();
+  await LD.setTextParam('text', 'Behind');
+  LD.addShape('Heart');
+  const hz = c.getActiveObject();
+  hz.set({ scaleX: 3, scaleY: 3 }); hz.setPositionByOrigin(tx.getCenterPoint(), 'center', 'center'); hz.setCoords();
+  c.discardActiveObject();
+  const rect = c.upperCanvasEl.getBoundingClientRect();
+  const at = p => { const q = w.fabric.util.transformPoint(p, c.viewportTransform);
+    return new w.MouseEvent('mousedown', { clientX: rect.left + q.x, clientY: rect.top + q.y }); };
+  const hb = LD.geomBBox(hz);
+  ok(c.findTarget(at(tx.getCenterPoint())) === tx, 'click in the heart\'s open middle selects the text behind it');
+  ok(c.findTarget(at(new w.fabric.Point(hb.left, (hb.top + hb.bottom) * 0.42))) === hz || c.findTarget(at(new w.fabric.Point(hb.left + 1, hb.top + hb.height * 0.3))) === hz, 'click on the heart\'s line selects the heart');
+  ok(c.findTarget(at(new w.fabric.Point(hb.left + hb.width * 0.15, hb.bottom - hb.height * 0.1))) == null, 'click in empty space inside the heart\'s box selects nothing');
+  LD.reselect([hz]);
+  ok(c.findTarget(at(new w.fabric.Point(hb.left + hb.width * 0.15, hb.bottom - hb.height * 0.1))) === hz, 'a selected heart can still be dragged from inside its box');
+  ok(c.findTarget(at(tx.getCenterPoint())) === tx, '...but the text behind it is still clickable while the heart is selected');
+  c.remove(tx); c.remove(hz);
+
+  const j = LD.jobInfo();
+  ok(j.type === 'Combined' && j.cut === 12 && j.eng === 3, `job info ${JSON.stringify(j)}`);
+
+  // every library shape: exact size when added, after resizing, and after resizing again
+  const lib = w.document.querySelectorAll('#shape-cats [data-shape]');
+  ok(lib.length === 39 && w.document.querySelectorAll('#shape-cats details').length === 3, `shape library: ${lib.length} shapes in 3 categories`);
+  const bad = [];
+  for (const btn of lib) {
+    btn.click();
+    const o = c.getActiveObject(), label = btn.title;
+    const def = { w: o.width / PX, h: o.height / PX };
+    let bb = LD.geomBBox(o);
+    const want = label.match(/hole/) ? +eval(label.split(' ')[0]) : null;
+    if (want && Math.abs(bb.width / PX - want) > 0.001) bad.push(label + ' size ' + bb.width / PX);
+    for (const k of [1.37, 0.81]) {
+      const nw = +(bb.width / PX * k).toFixed(3);
+      LD.setGeom('w', String(nw));
+      const nb = LD.geomBBox(o);
+      if (Math.abs(nb.width / PX - nw) > 0.002 || o.scaleX !== 1 || (o.kind !== 'line' && Math.abs(nb.height / bb.height - nb.width / bb.width) > 0.002))
+        bad.push(`${label} resize ${nw}: got ${(nb.width / PX).toFixed(4)} x ${(nb.height / PX).toFixed(4)}, scale ${o.scaleX}`);
+      bb = nb;
+    }
+    c.remove(o);
+  }
+  ok(!bad.length, 'every shape is exact after resizing' + (bad.length ? ': ' + bad.join('; ') : ''));
+
+  // holes stay round and true-size when the shape is stretched one way
+  const lockBtn = w.document.getElementById('p-lock');
+  const holeOk = [];
+  for (const label of ['Ring', 'Gear', 'Price tag', 'Keychain tag', 'Ornament']) {
+    LD.addShape(label);
+    const o = c.getActiveObject();
+    ok(o.path.filter(cmd => cmd[0] === 'M').length === 2, label + ' has a hole');
+    if (label === 'Ring') { c.remove(o); continue; }
+    lockBtn.click(); // unlock proportions
+    LD.setGeom('w', String(+(o.width / PX * 1.6).toFixed(3)));
+    lockBtn.click();
+    const mi = o.path.findIndex((cmd, i) => i > 0 && cmd[0] === 'M');
+    const xs = [], ys = [];
+    o.path.slice(mi).forEach(cmd => { for (let i = 1; i + 1 < cmd.length; i += 2) { xs.push(cmd[i]); ys.push(cmd[i + 1]); } });
+    const hw = (Math.max(...xs) - Math.min(...xs)) / PX, hh = (Math.max(...ys) - Math.min(...ys)) / PX;
+    holeOk.push(`${label} ${hw.toFixed(3)}x${hh.toFixed(3)}`);
+    ok(Math.abs(hw - hh) < 0.001 && Math.abs(hw - (o.params.hole)) < 0.001, `${label} hole stays round and ${o.params.hole} in after stretching (${hw.toFixed(4)} x ${hh.toFixed(4)})`);
+    c.remove(o);
+  }
+  LD.addShape('Gear'); const gear = c.getActiveObject();
+  LD.setShapeParam('teeth', '20'); LD.setShapeParam('hole', '0.5');
+  ok(gear.params.teeth === 20 && gear.params.hole === 0.5 && Math.abs(gear.width / PX - 2) < 0.002, 'gear teeth and hole size edited, size kept');
+  LD.reselect([gear]); LD.setMode('engrave'); LD.ACTIONS && gear.set('engStyle', 'fill');
+  w.LD.canvas.getObjects().forEach(() => 0);
+  ok(gear.fillRule === 'evenodd', 'shapes use even-odd fill so holes stay open when engraved filled');
+  c.remove(gear);
+
+  // pictures: off-white background clean-up, then trace and cut
+  const pc = document.createElement('canvas'); pc.width = 400; pc.height = 300;
+  const g2 = pc.getContext('2d'), id = g2.createImageData(400, 300);
+  for (let i = 0; i < 400 * 300; i++) { const v = 247 + (i * 7919 % 6); id.data.set([v, v - 1, v - 3, 255], i * 4); }
+  g2.putImageData(id, 0, 0);
+  g2.fillStyle = '#000'; g2.beginPath(); g2.arc(200, 150, 80, 0, 7); g2.fill();
+  g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(200, 150, 15, 0, 7); g2.fill();
+  const pic = await LD.addImage(pc.toDataURL('image/png'), 'ai-art');
+  const pixel = (x, y) => { const k = document.createElement('canvas'); k.width = 400; k.height = 300;
+    const kc = k.getContext('2d'); kc.drawImage(pic.getElement(), 0, 0); return kc.getImageData(x, y, 1, 1).data; };
+  ok(pixel(5, 5)[3] === 255 && pixel(5, 5)[0] < 255, 'test picture has an off-white, opaque background');
+  const mb = m => w.document.querySelector(`#p-mode [data-mode="${m}"]`);
+  ok(mb('engrave').classList.contains('active') && !mb('engrave').disabled && mb('cut').disabled && !mb('cut').classList.contains('active'),
+     'a selected picture shows Engrave chosen and Cut unavailable');
+  await LD.cleanSelected();
+  for (let i = 0; i < 30 && !pic.params?.original; i++) await sleep(100);
+  await sleep(200);
+  ok(pixel(5, 5)[3] === 0 && pixel(395, 295)[3] === 0, 'clean-up makes the off-white background blank');
+  ok(pixel(200, 150)[3] === 255 && pixel(200, 150)[0] === 255, 'white inside the subject is kept');
+  ok(pixel(200, 100)[3] === 255 && pixel(200, 100)[0] === 0, 'the subject is untouched');
+
+  w.document.getElementById('t-offset').value = '0.1';
+  LD.traceSelected();
+  let ol = LD.outlineOf(pic), ob = ol && LD.geomBBox(ol);
+  const pb = LD.geomBBox(pic), cx = (pb.left + pb.right) / 2, cy = (pb.top + pb.bottom) / 2;
+  const dia = 160 * pic.scaleX / PX; // circle diameter in inches
+  ok(ol && ol.lmode === 'cut' && ol.stroke === '#ff0000', 'trace makes a red cut outline');
+  ok(ob && Math.abs(ob.width / PX - (dia + 0.2)) < 0.03 && Math.abs(ob.height / PX - (dia + 0.2)) < 0.03,
+     `outline is the circle plus 0.1 in all round (${(ob.width / PX).toFixed(3)} vs ${(dia + 0.2).toFixed(3)} in)`);
+  ok(Math.abs((ob.left + ob.right) / 2 - cx) < 1 && Math.abs((ob.top + ob.bottom) / 2 - cy) < 1, 'outline is centered on the picture\'s circle');
+  ok(!/M[^M]*M/.test(ol.path.map(c => c[0]).join('')), 'inner hole (the white eye) is not cut by default');
+  const tg = c.getActiveObject();
+  ok(tg.type === 'group' && tg.kind === 'tracegroup' && tg.getObjects().includes(pic) && tg.getObjects().includes(ol) && !c.getObjects().includes(pic),
+     'trace puts the picture and its outline in one group');
+  ok(!w.document.getElementById('image-opts').hidden, 'picture tools still show with the trace group selected');
+  w.document.getElementById('t-offset').value = '0';
+  LD.traceSelected();
+  ol = LD.outlineOf(pic); ob = LD.geomBBox(ol);
+  ok(tg.getObjects().filter(o => o.kind === 'trace').length === 1 && tg.getObjects().length === 2 && Math.abs(ob.width / PX - dia) < 0.03,
+     `tracing again replaces the outline (${(ob.width / PX).toFixed(3)} in, 0 offset)`);
+  const tg2 = c.getActiveObject();
+  tg2.rotate(30); tg2.set({ scaleX: 1.5, scaleY: 1.5 }); tg2.setCoords();
+  w.document.getElementById('t-offset').value = '0.1';
+  LD.traceSelected();
+  ol = LD.outlineOf(pic); ob = LD.geomBBox(ol);
+  const pb2 = LD.geomBBox(pic), dec = w.fabric.util.qrDecompose(ol.calcTransformMatrix());
+  ok(Math.abs(dec.angle - 30) < 0.01 && Math.abs((ob.left + ob.right) / 2 - (pb2.left + pb2.right) / 2) < 1 && Math.abs((ob.top + ob.bottom) / 2 - (pb2.top + pb2.bottom) / 2) < 1,
+     'retrace inside a rotated, scaled group lines up with the picture');
+  const ow = ol.width * Math.abs(dec.scaleX) / PX;
+  ok(Math.abs(ow - (dia * 1.5 + 0.2)) < 0.04, `offset is still 0.1 in at the new size (${ow.toFixed(3)} vs ${(dia * 1.5 + 0.2).toFixed(3)} in)`);
+
+  // layers: groups expand, children can switch mode, rename
+  const wd = w.document;
+  LD.reselect([c.getActiveObject()]); w.LD.canvas.fire('selection:created');
+  const grpRow = [...wd.querySelectorAll('#layers li')].find(li => li.textContent.includes('+ cut line'));
+  ok(!!grpRow && grpRow.querySelector('.caret').textContent === '▸', 'trace group is listed with an expand arrow');
+  grpRow.querySelector('.caret').click();
+  const kids = [...wd.querySelectorAll('#layers li.child')];
+  ok(kids.length === 2 && kids.some(k => k.textContent.includes('Cut outline')) && kids.some(k => k.textContent.includes('ai-art')), 'expanded group shows the picture and the outline');
+  kids.find(k => k.textContent.includes('Cut outline')).querySelector('.tag').click();
+  ok(LD.outlineOf(pic).lmode === 'engrave', 'clicking a child\'s tag switches it to Engrave');
+  [...wd.querySelectorAll('#layers li.child')].find(k => k.textContent.includes('Cut outline')).querySelector('.tag').click();
+  ok(LD.outlineOf(pic).lmode === 'cut', '...and back to Cut');
+  const nm = [...wd.querySelectorAll('#layers li')].find(li => li.textContent.includes('+ cut line')).querySelector('.name');
+  nm.dispatchEvent(new w.MouseEvent('dblclick', { bubbles: true }));
+  const inp = wd.querySelector('#layers input.rename');
+  inp.value = 'Sticker'; inp.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter' }));
+  ok(c.getObjects().some(o => o.cname === 'Sticker') && wd.getElementById('layers').textContent.includes('Sticker'), 'rename from the layers list');
+  const two = c.getObjects().filter(o => o.lname === 'Square' || o.lname === 'Star');
+  LD.reselect(two); w.LD.canvas.fire('selection:created');
+  wd.getElementById('layers-group').click();
+  ok(c.getActiveObject().type === 'group' && c.getActiveObject().getObjects().length === 2, 'Group button in the layers header');
+  wd.getElementById('layers-ungroup').click();
+  ok(c.getActiveObject().type === 'activeSelection', 'Ungroup button in the layers header');
+  const svg2 = LD.buildSVG();
+  ok(/<image/.test(svg2) && (svg2.match(/stroke: rgb\(255,0,0\)/g) || []).length === 13, 'export has the picture and its cut outline');
+} catch (e) {
+  ok(false, 'exception: ' + e.stack);
+}
+document.getElementById('out').textContent = out.join('\n') + '\nDONE';
+if (params.get('sel') === 'heart') { w.LD.reselect([w.LD.canvas.getObjects().find(o => o.lname === 'Heart')]); w.LD.canvas.fire('selection:created'); }
+if (params.get('sel') === 'trace') { w.LD.reselect([w.LD.canvas.getObjects().find(o => o.kind === 'tracegroup')]); w.LD.canvas.fire('selection:created'); }
+if (params.get('dlg')) w.document.getElementById(params.get('dlg') === 'send' ? 'btn-send' : 'btn-settings').click();
+</script>
