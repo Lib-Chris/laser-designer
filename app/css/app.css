@@ -238,3 +238,13 @@ input[type="range"] { padding: 0 !important; border: 0 !important; accent-color:
 .credits a { color: var(--accent); text-decoration: none; }
 .credits a:hover { text-decoration: underline; }
 .credits .copy { color: var(--muted); font-size: 12px; margin-top: 4px; }
+#acc-arc { margin-top: 10px; }
+#p-arc-range { width: 100%; }
+.arc-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: -2px; }
+#boot-error {
+  position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 100; width: min(560px, 92vw);
+  background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; border-radius: 10px; padding: 14px 18px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.15); font-size: 13px; line-height: 1.5;
+}
+#boot-error p { margin: 6px 0; }
+#boot-error ul { margin: 6px 0 0; padding-left: 18px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; word-break: break-all; }

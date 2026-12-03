@@ -77,6 +77,26 @@ try {
   await LD.redo();
   ok(c.getObjects().find(o => o.kind === 'text').params.font === 'Lobster', 'redo');
 
+  // curved text
+  LD.reselect([c.getObjects().find(o => o.kind === 'text')]);
+  await LD.setTextParam('text', 'CURVED TEXT');
+  const ct = c.getActiveObject(), flat = LD.geomBBox(ct);
+  await LD.setTextParam('arc', 180);
+  const arch = LD.geomBBox(ct);
+  ok(arch.width < flat.width * 0.9 && arch.height > flat.height * 2.5, `arc 180: ${(flat.width / PX).toFixed(2)} x ${(flat.height / PX).toFixed(2)} -> ${(arch.width / PX).toFixed(2)} x ${(arch.height / PX).toFixed(2)} in`);
+  ok(Math.abs((arch.left + arch.right) / 2 - (flat.left + flat.right) / 2) < 1, 'curving keeps the text centred');
+  await LD.setTextParam('arc', -180);
+  const smile = LD.geomBBox(ct);
+  ok(smile.height > flat.height * 2.5 && smile.width < flat.width, `arc -180 bends the other way (${(smile.width / PX).toFixed(2)} x ${(smile.height / PX).toFixed(2)} in)`);
+  await LD.setTextParam('arc', 360);
+  const ring = LD.geomBBox(ct);
+  ok(Math.abs(ring.width - ring.height) < ring.width * 0.2, `arc 360 wraps into a circle (${(ring.width / PX).toFixed(2)} x ${(ring.height / PX).toFixed(2)})`);
+  await LD.setTextParam('arc', 0);
+  const back = LD.geomBBox(ct);
+  ok(Math.abs(back.width - flat.width) < 0.5 && Math.abs(back.height - flat.height) < 0.5, 'arc 0 is straight again');
+  ok(w.document.getElementById('acc-arc') && !w.document.getElementById('acc-arc').open, 'Curve text is a closed accordion by default');
+  await LD.setTextParam('text', 'Hello\nWorld');
+
   const [a1, a2] = c.getObjects().slice(2, 4);
   LD.reselect([a1, a2]);
   LD.align('left');

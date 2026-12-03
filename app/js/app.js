@@ -568,6 +568,8 @@ function updateProps() {
     setField('#p-lineh', p.lineHeight);
     setField('#p-spacing', p.spacing);
     $$('#p-align button').forEach(b => b.classList.toggle('active', b.dataset.align === p.align));
+    setField('#p-arc', p.arc || 0);
+    setField('#p-arc-range', p.arc || 0);
     $('#font-preview').style.fontFamily = `"LD ${fontInfo(p.font).name}", sans-serif`;
     $('#font-preview').style.fontWeight = nearestWeight(p.font, p.weight);
     $('#text-note').textContent = single.lmode === 'cut'
@@ -787,7 +789,7 @@ async function setTextParam(key, value) {
   try {
     const d = await buildTextPath(o.params);
     if (seq !== o._seq) return;
-    setPath(o, d, 'topleft');
+    setPath(o, d, key === 'arc' ? 'center' : 'topleft'); // curving keeps the text centred where it was
     canvas.requestRenderAll();
     updateProps();
     renderLayers();
@@ -1243,6 +1245,10 @@ $('#p-size').addEventListener('change', e => { const v = parseFloat(e.target.val
 $('#p-lineh').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0) setTextParam('lineHeight', v); });
 $('#p-spacing').addEventListener('change', e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) setTextParam('spacing', v); });
 $$('#p-align button').forEach(b => (b.onclick = () => setTextParam('align', b.dataset.align)));
+const setArc = v => { v = Math.max(-360, Math.min(360, Math.round(+v) || 0)); $('#p-arc').value = v; $('#p-arc-range').value = v; setTextParam('arc', v); };
+$('#p-arc-range').addEventListener('input', e => setArc(e.target.value));
+$('#p-arc').addEventListener('change', e => setArc(e.target.value));
+$('#p-arc-reset').onclick = () => setArc(0);
 $$('[data-act]').forEach(b => (b.onclick = () => ACTIONS[b.dataset.act]()));
 $$('[data-align-to]').forEach(b => (b.onclick = () => align(b.dataset.alignTo)));
 
@@ -1310,6 +1316,8 @@ if (saved) {
 } else {
   commit();
 }
+
+window.LD_READY = true; // the start-up error message in index.html stands down
 
 Object.assign(window.LD, {
   addImage, cleanSelected, traceSelected, outlineOf,

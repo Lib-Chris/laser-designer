@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<iframe id="app" style="position:fixed;inset:0;width:100vw;height:100vh;border:0"></iframe>
+<script type="module">
+localStorage.clear();
+localStorage.setItem('ld.acc-arc', '1');
+const frame = document.getElementById('app');
+frame.src = 'index.html';
+await new Promise(r => (frame.onload = r));
+const w = frame.contentWindow;
+for (let i = 0; i < 50 && !w.LD?.addText; i++) await new Promise(r => setTimeout(r, 100));
+const LD = w.LD, c = LD.canvas;
+for (const [txt, arc, x, y] of [['ARCH TEXT', 120, 3, 3], ['SMILE TEXT', -120, 3, 7], ['ROUND AND ROUND WE GO • ', 350, 11, 3]]) {
+  await LD.addText();
+  await LD.setTextParam('text', txt);
+  await LD.setTextParam('arc', arc);
+  LD.setGeom('x', String(x)); LD.setGeom('y', String(y));
+}
+
+LD.reselect([c.getObjects()[0]]); c.fire('selection:created');
+w.document.getElementById('zoom-fit').click();
+c.discardActiveObject(); c.fire("selection:cleared"); c.setViewportTransform([0.62, 0, 0, 0.62, 20, 20]); c.fire("after:render"); c.requestRenderAll();
+</script>

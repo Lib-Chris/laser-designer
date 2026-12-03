@@ -26,6 +26,8 @@ To run it from your own computer, serve the `app` folder with any static web ser
     Shapes use the even-odd fill rule, so holes stay open when engraved filled.
 - **Text**: 16 fonts. Text is turned into outlines (opentype.js), so it can be cut or engraved
   and prints exactly as it looks.
+  **Curve text** (a collapsed section) bends it through up to ±360°: arch, smile or a full circle;
+  letters stay rigid and are spaced at their middle height so both directions look even.
 - **Import**: SVG (unfilled strokes become cuts, everything else engraves) and pictures (engrave).
 - **Pictures** (select one; `app/js/trace.js`):
   - *Clean up background*: a background that only looks white (AI images, JPEG noise) would be
@@ -60,6 +62,9 @@ To run it from your own computer, serve the `app` folder with any static web ser
 Keys: Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, C, V, X, D, A, G (Shift+G ungroups), S; Delete; arrows nudge
 0.05 in (Shift: 0.5 in); T adds text; Space+drag or middle-drag pans; Ctrl/⌘+scroll zooms;
 Ctrl/⌘+0 fits the bed. Zoom buttons float at the bottom-right of the canvas.
+
+If the app can't start (for example a privacy setting or ad blocker blocks the libraries'
+CDN), it shows a message listing what failed instead of a blank canvas.
 
 ## How it works
 

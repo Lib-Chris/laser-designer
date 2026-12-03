@@ -5,6 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Laser Designer</title>
   <link rel="stylesheet" href="css/app.css">
+  <script>
+    // If the app can't start (a blocked library, a browser error), say so on screen instead of
+    // leaving a blank canvas. Once the app is running (LD_READY), errors only go to the console.
+    (function () {
+      var shown = [];
+      function show(msg) {
+        if (window.LD_READY || shown.indexOf(msg) >= 0 || shown.length > 4) return;
+        shown.push(msg);
+        function put() {
+          var box = document.getElementById('boot-error');
+          if (!box) {
+            box = document.createElement('div');
+            box.id = 'boot-error';
+            box.innerHTML = '<b>Laser Designer couldn\u2019t start in this browser.</b>' +
+              '<p>Something blocked part of the page. Privacy settings such as Edge\u2019s \u201cTracking prevention: Strict\u201d or an ad blocker can do this; try allowing this site, or another browser.</p><ul></ul>';
+            document.body.appendChild(box);
+          }
+          var li = document.createElement('li');
+          li.textContent = msg;
+          box.querySelector('ul').appendChild(li);
+        }
+        document.body ? put() : document.addEventListener('DOMContentLoaded', put);
+      }
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && (t.src || t.href)) show('Could not load ' + (t.src || t.href));
+        else show((e.message || 'Error') + (e.filename ? ' (' + e.filename.split('/').pop() + ', line ' + e.lineno + ')' : ''));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          if (!window.LD_READY) show(!window.fabric ? 'The drawing library (Fabric.js) did not load.' : 'The app did not finish starting.');
+        }, 4000);
+      });
+    })();
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -133,6 +169,15 @@
         <div class="seg small" id="p-align">
           <button data-align="left">Left</button><button data-align="center">Center</button><button data-align="right">Right</button>
         </div>
+        <details class="acc" id="acc-arc">
+          <summary><span class="acc-title">Curve text</span><span class="acc-sub">Bend the text into an arc</span></summary>
+          <div class="acc-body">
+            <input id="p-arc-range" type="range" min="-360" max="360" step="5" aria-label="Curve">
+            <div class="arc-scale"><span>Smile</span><span>Straight</span><span>Arch</span></div>
+            <label class="field"><span>Curve</span><input id="p-arc" type="number" min="-360" max="360" step="5"><em>°</em></label>
+            <button id="p-arc-reset" class="wide-btn">Make straight</button>
+          </div>
+        </details>
         <p class="note" id="text-note"></p>
       </div>
 
