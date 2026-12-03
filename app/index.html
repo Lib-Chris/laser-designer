@@ -30,7 +30,10 @@
       }
       window.addEventListener('error', function (e) {
         var t = e.target;
-        if (t && t !== window && (t.src || t.href)) show('Could not load ' + (t.src || t.href));
+        if (t && t !== window && (t.src || t.href)) {
+          if (/cloudflareinsights\.com/.test(t.src || '')) return; // analytics, often blocked; not needed to run
+          show('Could not load ' + (t.src || t.href));
+        }
         else show((e.message || 'Error') + (e.filename ? ' (' + e.filename.split('/').pop() + ', line ' + e.lineno + ')' : ''));
       }, true);
       window.addEventListener('unhandledrejection', function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
@@ -348,5 +351,6 @@
 <input type="file" id="file-open" accept=".json,application/json" hidden>
 <input type="file" id="file-import" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
 <input type="file" id="file-image" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "984ab20b366249558cb946a245caccbe"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

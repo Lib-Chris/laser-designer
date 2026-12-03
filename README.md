@@ -9,7 +9,7 @@ Web app now; a Mac and Windows desktop app later (see Roadmap).
 
 ## Use
 
-Open it at **<https://lib-chris.github.io/laser-designer/>**. It runs entirely in your browser; nothing
+Open it at **<https://lib-chris.github.io/laser-designer/>**. The public site counts visits with Cloudflare Web Analytics (no cookies, no personal data). It runs entirely in your browser; nothing
 is uploaded anywhere. Designs autosave in your browser, and **Save** writes a `.laser.json` file you
 can open again later. It needs an internet connection (libraries and fonts load from public CDNs).
 
