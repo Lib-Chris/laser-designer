@@ -91,7 +91,7 @@
       <p class="note" id="mode-note"></p>
 
       <div id="eng-opts">
-        <label class="field" id="row-engwidth"><span>Line width</span><input id="p-engwidth" type="number" step="0.005" min="0.002"><em class="u"></em></label>
+        <label class="field" id="row-engwidth"><span>Line width</span><input id="p-engwidth" type="number" step="0.005"><em class="u"></em></label>
         <div class="seg small" id="p-engstyle">
           <button data-style="outline">Outline</button>
           <button data-style="fill">Filled</button>
@@ -210,13 +210,13 @@
 </footer>
 
 <dialog id="dlg-settings" class="dialog">
-  <form method="dialog">
+  <form method="dialog" novalidate>
     <h2>Settings</h2>
     <fieldset>
       <legend>Laser bed (design area)</legend>
       <div class="two">
-        <label class="field"><span>Width</span><input id="s-bedw" type="number" step="any" min="1" required><em class="u"></em></label>
-        <label class="field"><span>Height</span><input id="s-bedh" type="number" step="any" min="1" required><em class="u"></em></label>
+        <label class="field"><span>Width</span><input id="s-bedw" type="number" step="any"><em class="u"></em></label>
+        <label class="field"><span>Height</span><input id="s-bedh" type="number" step="any"><em class="u"></em></label>
       </div>
       <p class="note">Match your laser's bed. Positions on the bed are where the laser will cut, measured from the top-left corner.</p>
     </fieldset>
@@ -224,7 +224,7 @@
       <legend>Units and grid</legend>
       <div class="two">
         <label class="field"><span>Units</span><select id="s-units"><option value="in">Inches</option><option value="mm">Millimeters</option></select></label>
-        <label class="field"><span>Grid</span><input id="s-grid" type="number" step="any" min="0.01"><em class="u"></em></label>
+        <label class="field"><span>Grid</span><input id="s-grid" type="number" step="any"><em class="u"></em></label>
       </div>
       <label class="check"><input id="s-showgrid" type="checkbox"> Show grid</label>
       <label class="check"><input id="s-snap" type="checkbox"> Snap to grid when moving</label>
@@ -233,9 +233,9 @@
       <legend>Laser output</legend>
       <div class="two">
         <label class="field"><span>Cut line color</span><input id="s-cutcolor" type="color"></label>
-        <label class="field"><span>Cut line width</span><input id="s-cutwidth" type="number" step="0.0005" min="0.0001"><em>in</em></label>
+        <label class="field"><span>Cut line width</span><input id="s-cutwidth" type="number" step="0.0005"><em>in</em></label>
         <label class="field"><span>Engrave color</span><input id="s-engcolor" type="color"></label>
-        <label class="field"><span>Engrave line width</span><input id="s-engwidth" type="number" step="0.005" min="0.001"><em>in</em></label>
+        <label class="field"><span>Engrave line width</span><input id="s-engwidth" type="number" step="0.005"><em>in</em></label>
       </div>
       <p class="note">The Epilog driver cuts (vector) any line 0.001 in wide or thinner and engraves (raster) everything else.</p>
     </fieldset>

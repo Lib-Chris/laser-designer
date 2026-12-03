@@ -19,6 +19,15 @@ for (let i = 0; i < 50 && !w.LD?.addText; i++) await sleep(100);
 const LD = w.LD, c = LD.canvas, PX = 96;
 const inch = v => Math.round((v / PX) * 1000) / 1000;
 try {
+  // every number box accepts its default value (the browser blocked Save on 0.001 before)
+  w.document.getElementById('btn-settings').click();
+  const badBoxes = [...w.document.querySelectorAll('#dlg-settings input, #props-sel input')].filter(i => i.value !== '' && !i.checkValidity()).map(i => i.id + '=' + i.value);
+  ok(!badBoxes.length, 'settings boxes accept their default values' + (badBoxes.length ? ': ' + badBoxes.join(', ') : ''));
+  w.document.getElementById('s-cutwidth').value = '0.001';
+  w.document.getElementById('s-engwidth').value = '0.1';
+  w.document.querySelector('#dlg-settings button[value="ok"]').click();
+  await sleep(100);
+  ok(!w.document.getElementById('dlg-settings').open && LD.settings().cutWidth === 0.001 && LD.settings().engWidth === 0.1, 'Save works with a 0.001 in cut line and 0.1 in engrave line');
   ['Square', 'Rounded square', 'Circle', 'Triangle', 'Diamond', 'Pentagon', 'Hexagon', 'Octagon', 'Star', 'Heart', 'Arrow', 'Plus', 'Speech bubble', 'Line']
     .forEach(l => LD.addShape(l));
   ok(c.getObjects().length === 14, 'added 14 shapes: ' + c.getObjects().length);
