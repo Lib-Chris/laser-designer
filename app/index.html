@@ -31,6 +31,7 @@
     <button id="btn-redo" class="icon" title="Redo (Ctrl/⌘+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </nav>
   <div class="spacer"></div>
+  <button id="btn-about" class="icon about-btn" title="About and help" aria-label="About and help">?</button>
   <button id="btn-settings" class="icon" title="Settings"><svg viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   <button id="btn-send" class="primary">Send to laser</button>
 </header>
@@ -243,6 +244,33 @@
       <div class="spacer"></div>
       <button value="cancel" formnovalidate>Cancel</button>
       <button value="ok" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-about" class="dialog">
+  <form method="dialog">
+    <div class="about-head">
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 2v7" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/><path d="M4 14h16v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 14l3-4 3 4" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <div>
+        <h2>Laser Designer</h2>
+        <p class="note">A simple design tool for Epilog laser cutters.</p>
+      </div>
+    </div>
+    <h4>Quick start</h4>
+    <ol class="steps">
+      <li>Add shapes or text from the left.</li>
+      <li>Pick <b class="cut-text">Cut</b> or <b>Engrave</b> for each item on the right.</li>
+      <li>Click <b>Send to laser</b> and print to your Epilog.</li>
+    </ol>
+    <div class="credits">
+      <p>Made by <b>Chris Krueger</b></p>
+      <p><a href="https://github.com/Lib-Chris" target="_blank" rel="noopener">github.com/Lib-Chris</a> · <a href="https://github.com/Lib-Chris/laser-designer" target="_blank" rel="noopener">Source code</a></p>
+      <p class="copy">© 2026 Chris Krueger. All rights reserved.</p>
+    </div>
+    <div class="dialog-actions">
+      <div class="spacer"></div>
+      <button value="close" class="primary" autofocus>Close</button>
     </div>
   </form>
 </dialog>

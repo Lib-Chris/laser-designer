@@ -228,3 +228,13 @@ input[type="range"] { padding: 0 !important; border: 0 !important; accent-color:
 .acc summary { display: block; }
 .acc-title, .acc-sub { display: block; }
 .acc-sub { margin-top: 2px; }
+
+.about-btn { width: 30px; height: 30px; border-radius: 50%; font-weight: 700; font-size: 15px; padding: 0; }
+.about-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.about-head h2 { margin: 0; }
+.about-head .note { margin: 2px 0 0; }
+.credits { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); line-height: 1.7; }
+.credits p { margin: 0; }
+.credits a { color: var(--accent); text-decoration: none; }
+.credits a:hover { text-decoration: underline; }
+.credits .copy { color: var(--muted); font-size: 12px; margin-top: 4px; }

@@ -278,5 +278,5 @@ try {
 document.getElementById('out').textContent = out.join('\n') + '\nDONE';
 if (params.get('sel') === 'heart') { w.LD.reselect([w.LD.canvas.getObjects().find(o => o.lname === 'Heart')]); w.LD.canvas.fire('selection:created'); }
 if (params.get('sel') === 'trace') { w.LD.reselect([w.LD.canvas.getObjects().find(o => o.kind === 'tracegroup')]); w.LD.canvas.fire('selection:created'); }
-if (params.get('dlg')) w.document.getElementById(params.get('dlg') === 'send' ? 'btn-send' : 'btn-settings').click();
+if (params.get('dlg')) w.document.getElementById({ send: 'btn-send', settings: 'btn-settings', about: 'btn-about' }[params.get('dlg')]).click();
 </script>

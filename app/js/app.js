@@ -1195,6 +1195,7 @@ $('#btn-export-pdf').onclick = exportPDF;
 $('#btn-undo').onclick = undo;
 $('#btn-redo').onclick = redo;
 $('#btn-settings').onclick = openSettings;
+$('#btn-about').onclick = () => $('#dlg-about').showModal();
 $('#btn-send').onclick = openSend;
 $('#send-print').onclick = () => { printSVG(buildSVG(), settings.bedW, settings.bedH); $('#dlg-send').close(); };
 $('#send-pdf').onclick = exportPDF;
