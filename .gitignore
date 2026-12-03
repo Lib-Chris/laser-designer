@@ -1,2 +1,4 @@
 deploy.sh
 .DS_Store
+brochure/*
+!brochure/Laser-Designer.pdf

@@ -3,6 +3,8 @@
 A simple Cricut-style design tool for an Epilog laser: add shapes and text, choose **Cut** or
 **Engrave** for each, and print the job to the Epilog driver at exact size.
 
+**Feature overview (PDF, 4 pages):** [brochure/Laser-Designer.pdf](brochure/Laser-Designer.pdf)
+
 Web app now; a Mac and Windows desktop app later (see Roadmap).
 
 ## Use
