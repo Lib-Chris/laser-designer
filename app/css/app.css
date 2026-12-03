@@ -74,10 +74,14 @@ kbd { font: 11px ui-monospace, Menlo, monospace; background: #f1f3f6; border: 1p
   background: #f8f9fb; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
   font-size: 10px; color: var(--muted); display: flex; align-items: center; justify-content: center;
 }
-.ruler { display: block; background: #f8f9fb; width: 100%; height: 100%; }
-#ruler-x { border-bottom: 1px solid var(--line); }
-#ruler-y { border-right: 1px solid var(--line); }
+/* The ruler canvases are drawn at screen resolution (devicePixelRatio). Kept out of the layout
+   (absolute, in a box that can shrink), so their pixel size can't grow the grid at 125%/150% scaling. */
+.ruler-box { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #f8f9fb; }
+.ruler { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ruler-box:nth-of-type(2) { border-bottom: 1px solid var(--line); }
+.ruler-box:nth-of-type(3) { border-right: 1px solid var(--line); }
 #canvas-wrap { position: relative; overflow: hidden; background: #d9dde3; min-width: 0; min-height: 0; }
+#canvas-wrap > .canvas-container { position: absolute !important; left: 0; top: 0; } /* same reason as the rulers */
 
 /* properties */
 .sel-title { font-weight: 700; font-size: 14px; margin-bottom: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
