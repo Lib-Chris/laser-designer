@@ -225,6 +225,53 @@ try {
   ok(gear.fillRule === 'evenodd', 'shapes use even-odd fill so holes stay open when engraved filled');
   c.remove(gear);
 
+  {
+  // weld and subtract
+  const placeAt = (label, x, y, wIn) => { LD.addShape(label); const o = c.getActiveObject(); if (wIn) LD.setGeom('w', String(wIn)); LD.setGeom('x', String(x)); LD.setGeom('y', String(y)); return o; };
+  const subpaths = o => o.path.filter(cmd => cmd[0] === 'M').length;
+  const n0 = c.getObjects().length;
+  const s1 = placeAt('Square', 1, 14), s2 = placeAt('Square', 2, 14);
+  const wd = w.document;
+  LD.reselect([s1, s2]); c.fire('selection:created');
+  ok(!wd.getElementById('combine-opts').hidden && !wd.querySelector('[data-act="weld"]').disabled && !wd.querySelector('[data-act="subtract"]').disabled, 'Weld and Subtract offered for two shapes');
+  wd.querySelector('[data-act="weld"]').click();
+  let wo = c.getActiveObject(), wb = LD.geomBBox(wo);
+  ok(c.getObjects().length === n0 + 1 && wo.kind === 'combined' && subpaths(wo) === 1, 'weld: two overlapping squares become one outline');
+  ok(Math.abs(wb.width / PX - 3) < 0.002 && Math.abs(wb.height / PX - 2) < 0.002 && Math.abs(wb.left / PX - 1) < 0.002 && Math.abs(wb.top / PX - 14) < 0.002,
+     `weld result is 3 x 2 in at 1, 14 (${(wb.width / PX).toFixed(3)} x ${(wb.height / PX).toFixed(3)} at ${(wb.left / PX).toFixed(3)}, ${(wb.top / PX).toFixed(3)})`);
+  ok(wo.lmode === 'cut' && wo.stroke === '#ff0000', 'welded shape keeps Cut');
+  await LD.undo();
+  ok(c.getObjects().length === n0 + 2, 'undo brings both squares back');
+
+  const sqr = placeAt('Square', 6, 14), ci = placeAt('Circle', 6.5, 14.5, 1);
+  LD.reselect([sqr, ci]); c.fire('selection:created');
+  wd.querySelector('[data-act="subtract"]').click();
+  const so = c.getActiveObject(), sb = LD.geomBBox(so);
+  ok(!c.getObjects().includes(ci) && so.kind === 'combined' && subpaths(so) === 2, 'subtract: a circle on top cuts a hole in the square');
+  ok(Math.abs(sb.width / PX - 2) < 0.002 && Math.abs(sb.left / PX - 6) < 0.002, 'the square keeps its size and place');
+
+  await LD.addText();
+  const tt = c.getActiveObject();
+  await LD.setTextParam('text', 'OO'); await LD.setTextParam('spacing', -30);
+  LD.setMode('cut');
+  // outer outlines = sub-paths whose box isn't inside another sub-path's box (the rest are holes)
+  const outers = o => {
+    const boxes = []; let cur = null;
+    o.path.forEach(cmd => { if (cmd[0] === 'M') { cur = [1e9, 1e9, -1e9, -1e9]; boxes.push(cur); }
+      for (let i = 1; i + 1 < cmd.length; i += 2) { cur[0] = Math.min(cur[0], cmd[i]); cur[1] = Math.min(cur[1], cmd[i + 1]); cur[2] = Math.max(cur[2], cmd[i]); cur[3] = Math.max(cur[3], cmd[i + 1]); } });
+    return boxes.filter((b, i) => !boxes.some((o2, j) => j !== i && o2[0] <= b[0] && o2[1] <= b[1] && o2[2] >= b[2] && o2[3] >= b[3])).length;
+  };
+  const nBefore = outers(tt);
+  wd.querySelector('[data-act="weld"]').click();
+  const tw = c.getActiveObject();
+  ok(nBefore === 2 && outers(tw) === 1 && tw.lmode === 'cut', `weld text: two overlapping O's become one outer outline (${nBefore} -> ${outers(tw)}, ${subpaths(tw)} paths in all)`);
+
+  const svgW = LD.buildSVG();
+  ok((svgW.match(/stroke: rgb\(255,0,0\)/g) || []).length >= 3, 'welded and cut-out shapes export as red cut lines');
+  [wo, so, tw].forEach(o => c.remove(o));
+  c.getObjects().filter(o => o.kind === 'rect' && LD.geomBBox(o).top / PX > 13).forEach(o => c.remove(o));
+  }
+
   // pictures: off-white background clean-up, then trace and cut
   const pc = document.createElement('canvas'); pc.width = 400; pc.height = 300;
   const g2 = pc.getContext('2d'), id = g2.createImageData(400, 300);

@@ -53,6 +53,10 @@ To run it from your own computer, serve the `app` folder with any static web ser
 - **Selecting**: shapes are picked by their lines, so clicking an open area inside one selects
   whatever is behind it (text and pictures are picked anywhere in their box). A selected shape can
   still be dragged from inside.
+- **Combine** (`app/js/combine.js`, Paper.js 0.12.18 booleans; curves stay curves): **Weld** joins
+  the selected shapes (or the touching letters of one text) into one outline, so overlaps aren't cut
+  twice; **Subtract** cuts the top selected shape out of the ones under it. The result is a plain
+  outline that keeps the Cut/Engrave setting; Undo brings the originals back.
 - **Layers**: Group / Ungroup buttons in the header; ▸ opens a group to show what's in it; click an
   item's Cut/Engrave tag to switch it (also inside groups); double-click a name to rename it.
 - Undo/redo, copy/paste, duplicate, group, align, flip, layers list, snap to grid, rulers,
@@ -103,6 +107,7 @@ Every push to `main` republishes the site (`.github/workflows/pages.yml`).
 2. Desktop app with Electron: the same code, plus fonts and libraries bundled (works offline) and
    printing straight to the Epilog printer by name with the exact page size and no dialog
    (`webContents.print({ deviceName, pageSize, margins: { marginType: 'none' } })`).
-3. Finger-joint box maker (outer size, material thickness, finger width; open or closed top).
-4. Weld for cut text (merge overlapping letters into one outline), offset/outline, more shapes,
+3. Intersect and Exclude (same library, if wanted).
+4. Finger-joint box maker (outer size, material thickness, finger width; open or closed top).
+5. Offset/outline, more shapes,
    material presets (speed/power notes), a cut-order preview.

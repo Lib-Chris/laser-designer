@@ -7,6 +7,7 @@ import { SHAPES, CATEGORIES, PATH_KINDS, shapePath, shapeIcon } from './shapes.j
 import { FONTS, WEIGHT_NAMES, fontInfo, nearestWeight, loadFont, textPathData } from './fonts.js';
 import { download, svgToPDF, printSVG } from './export.js';
 import { traceImage, cleanBackground } from './trace.js';
+import { weld, subtract } from './combine.js';
 
 const PX = 96;
 const PROPS = ['lmode', 'engStyle', 'engWidth', 'kind', 'params', 'lname', 'uid', 'cname'];
@@ -576,6 +577,15 @@ function updateProps() {
       ? 'Cut text: letters that touch or overlap will be cut apart. Script fonts work best engraved.' : '';
   }
 
+  const combinable = objs.every(o => !leaves(o).some(l => l.type === 'image' || isOpenPath(l)));
+  const canWeld = combinable && (objs.length > 1 || (single && (single.kind === 'text' || single.type === 'group')));
+  $('#combine-opts').hidden = !canWeld;
+  $('[data-act="weld"]').disabled = !canWeld;
+  $('[data-act="subtract"]').disabled = !(combinable && objs.length > 1);
+  $('#combine-note').textContent = objs.length > 1
+    ? 'Weld joins them into one outline. Subtract: the top one cuts away from the others.'
+    : 'Weld joins letters or parts that touch, so they cut as one piece.';
+
   $('[data-act="group"]').disabled = objs.length < 2;
   $('[data-act="ungroup"]').disabled = !(single && single.type === 'group');
   $('#align-label').textContent = objs.length > 1 ? 'Align to each other' : 'Align on the bed';
@@ -876,7 +886,66 @@ function centerOnBed() {
   commit();
 }
 
+// ---------------------------------------------------------------- weld and subtract
+
+const byStack = objs => objs.slice().sort((a, b) => canvas.getObjects().indexOf(a) - canvas.getObjects().indexOf(b));
+
+// A new plain path from combined geometry, keeping the laser settings of `like`.
+function combinedPath(d, like, name) {
+  const ls = leaves(like).filter(l => l.type !== 'image');
+  const first = ls[0] || like;
+  const o = new fabric.Path(d, { originX: 'center', originY: 'center' });
+  o.set({
+    kind: 'combined', lname: name, lmode: ls.some(l => l.lmode === 'cut') ? 'cut' : 'engrave',
+    engStyle: first.engStyle || 'outline', engWidth: first.engWidth ?? settings.engWidth, fillRule: 'nonzero',
+  });
+  prepare(o);
+  styleLeaf(o);
+  o.setCoords();
+  return o;
+}
+
+function weldSelected() {
+  const objs = byStack(selected());
+  if (!objs.length) return;
+  canvas.discardActiveObject(); // so each object's SVG is in canvas coordinates
+  const d = weld(objs);
+  if (!d) { reselect(objs); return status('Nothing to weld', true); }
+  const index = canvas.getObjects().indexOf(objs[0]);
+  const o = combinedPath(d, objs[0], objs.length > 1 ? 'Welded shape' : `${nameOf(objs[0])} welded`);
+  objs.forEach(x => canvas.remove(x));
+  canvas.insertAt(o, index);
+  canvas.setActiveObject(o);
+  canvas.requestRenderAll();
+  status(objs.length > 1 ? `Welded ${objs.length} objects into one outline` : 'Welded');
+  commit();
+}
+
+function subtractSelected() {
+  const objs = byStack(selected());
+  if (objs.length < 2) return;
+  const cutter = objs.pop();
+  canvas.discardActiveObject();
+  const ds = subtract(objs, cutter);
+  const results = [];
+  objs.forEach((x, i) => {
+    const index = canvas.getObjects().indexOf(x);
+    canvas.remove(x);
+    if (ds[i]) {
+      const o = combinedPath(ds[i], x, `${nameOf(x)} (cut out)`);
+      canvas.insertAt(o, index);
+      results.push(o);
+    }
+  });
+  canvas.remove(cutter);
+  reselect(results);
+  status(results.length ? `Cut ${nameOf(cutter)} out of ${results.length === 1 ? nameOf(results[0]).replace(' (cut out)', '') : results.length + ' objects'}` : 'Nothing was left after subtracting', !results.length);
+  commit();
+}
+
 const ACTIONS = {
+  weld: weldSelected,
+  subtract: subtractSelected,
   duplicate() { copy(); setTimeout(paste, 0); },
   delete: removeSelected,
   front() { selected().forEach(o => canvas.bringToFront(o)); canvas.requestRenderAll(); commit(); },
