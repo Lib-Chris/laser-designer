@@ -51,3 +51,32 @@ export function subtract(objs, cutter) {
     return pathData(knife ? p.subtract(knife, { insert: false }) : p);
   });
 }
+
+// Offset: one outline at a set distance outside (dist > 0) or inside (dist < 0) everything in
+// `objs`, merged. Curves are flattened finely, then grown or shrunk with Clipper.
+// Returns SVG path data in canvas coordinates ('' if nothing is left, e.g. an inside offset
+// larger than the shape).
+export function offsetOutline(objs, dist, round) {
+  setup();
+  let u = null;
+  for (const o of objs) {
+    const p = toPaper(o);
+    if (p) u = u ? u.unite(p, { insert: false }) : p;
+  }
+  if (!u || u.isEmpty()) return '';
+  const S = 100; // Clipper works in integers: hundredths of a canvas unit
+  const C = ClipperLib;
+  let paths = (u.children || [u]).map(c => {
+    const f = c.clone({ insert: false });
+    f.flatten(0.05);
+    return f.segments.map(sg => ({ X: Math.round(sg.point.x * S), Y: Math.round(sg.point.y * S) }));
+  }).filter(p => p.length > 2);
+  paths = C.Clipper.SimplifyPolygons(paths, C.PolyFillType.pftEvenOdd); // consistent outer/hole direction
+  const co = new C.ClipperOffset(2, 0.05 * S);
+  co.AddPaths(paths, round ? C.JoinType.jtRound : C.JoinType.jtMiter, C.EndType.etClosedPolygon);
+  let out = new C.Paths();
+  co.Execute(out, dist * S);
+  out = C.Clipper.CleanPolygons(out, 0.02 * S).filter(p => p.length > 2);
+  const f = n => +(n / S).toFixed(2);
+  return out.map(p => 'M' + p.map(q => `${f(q.X)} ${f(q.Y)}`).join(' L') + ' Z').join(' ');
+}

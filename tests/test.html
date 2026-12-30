@@ -268,6 +268,36 @@ try {
 
   const svgW = LD.buildSVG();
   ok((svgW.match(/stroke: rgb\(255,0,0\)/g) || []).length >= 3, 'welded and cut-out shapes export as red cut lines');
+  // offset outline for cut shapes
+  const osq = placeAt('Square', 10, 14);
+  LD.reselect([osq]); c.fire('selection:created');
+  ok(!wd.getElementById('offset-opts').hidden && wd.getElementById('o-run').textContent === 'Make offset outline', 'Offset offered for a shape');
+  const setDist = v => { const el = wd.getElementById('o-dist'); el.value = v; };
+  const bx = o => { const b = LD.geomBBox(o); return [b.left, b.top, b.width, b.height].map(v => +(v / PX).toFixed(3)); };
+  setDist('0.25'); wd.querySelector('#o-dir [data-dir="out"]').click(); wd.querySelector('#o-corner [data-corner="round"]').click();
+  wd.getElementById('o-run').click();
+  let oo = c.getActiveObject();
+  ok(oo.kind === 'offset' && oo.lmode === 'cut' && oo.stroke === '#ff0000', 'offset outline made as a red cut line');
+  ok(JSON.stringify(bx(oo)) === JSON.stringify([9.75, 13.75, 2.5, 2.5]), 'outside offset 0.25 in around a 2 in square: ' + bx(oo));
+  ok(c.getObjects().indexOf(oo) < c.getObjects().indexOf(osq), 'outside outline sits behind the shape');
+  c.fire('selection:created');
+  ok(wd.getElementById('o-run').textContent === 'Update offset outline', 'selecting the outline offers Update');
+  setDist('0.5'); wd.getElementById('o-run').click();
+  const n1 = c.getObjects().length; oo = c.getActiveObject();
+  ok(JSON.stringify(bx(oo)) === JSON.stringify([9.5, 13.5, 3, 3]) && c.getObjects().filter(o => o.kind === 'offset').length === 1, 'update changes it to 0.5 in, still one outline: ' + bx(oo));
+  wd.querySelector('#o-dir [data-dir="in"]').click(); wd.querySelector('#o-corner [data-corner="sharp"]').click(); setDist('0.25');
+  wd.getElementById('o-run').click(); oo = c.getActiveObject();
+  ok(JSON.stringify(bx(oo)) === JSON.stringify([10.25, 14.25, 1.5, 1.5]) && c.getObjects().length === n1, 'inside offset 0.25 in: ' + bx(oo));
+  ok(oo.path.filter(cmd => cmd[0] !== 'Z').length <= 6, 'sharp corners keep a square a square (' + oo.path.length + ' commands)');
+  setDist('1.5'); wd.getElementById('o-run').click();
+  ok(c.getObjects().includes(oo) && JSON.stringify(bx(oo)) === JSON.stringify([10.25, 14.25, 1.5, 1.5]), 'an inside offset wider than the shape changes nothing');
+  const ring = placeAt('Ring', 13, 14);
+  LD.reselect([ring]); c.fire('selection:created');
+  wd.querySelector('#o-dir [data-dir="out"]').click(); wd.querySelector('#o-corner [data-corner="round"]').click(); setDist('0.1');
+  wd.getElementById('o-run').click();
+  const ro = c.getActiveObject();
+  ok(subpaths(ro) === 2 && Math.abs(bx(ro)[2] - (bx(ring)[2] + 0.2)) < 0.01, 'a ring gets an outer line and a hole line (' + subpaths(ro) + ' paths)');
+  [osq, oo, ring, ro].forEach(o => c.remove(o));
   [wo, so, tw].forEach(o => c.remove(o));
   c.getObjects().filter(o => o.kind === 'rect' && LD.geomBBox(o).top / PX > 13).forEach(o => c.remove(o));
   }

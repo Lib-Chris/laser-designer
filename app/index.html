@@ -49,6 +49,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/paper.js/0.12.18/paper-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -217,6 +218,19 @@
         </details>
       </div>
 
+      <div id="offset-opts">
+        <details class="acc" id="acc-offset">
+        <summary><span class="acc-title">Offset</span><span class="acc-sub">Add a cut line around or inside the shape</span></summary>
+        <div class="acc-body">
+        <label class="field"><span>Distance</span><input id="o-dist" type="number" min="0" step="0.0625"><em class="u"></em></label>
+        <div class="seg small" id="o-dir"><button data-dir="out">Outside</button><button data-dir="in">Inside</button></div>
+        <div class="seg small" id="o-corner"><button data-corner="round">Round corners</button><button data-corner="sharp">Sharp corners</button></div>
+        <button id="o-run" class="primary wide-btn">Make offset outline</button>
+        <p class="note" id="offset-note"></p>
+        </div>
+        </details>
+      </div>
+
       <div id="combine-opts">
         <h4>Combine</h4>
         <div class="btn-grid">
@@ -321,6 +335,10 @@
       <li>Pick <b class="cut-text">Cut</b> or <b>Engrave</b> for each item on the right.</li>
       <li>Click <b>Send to laser</b> and print to your Epilog.</li>
     </ol>
+    <details class="acc" id="acc-changes">
+      <summary><span class="acc-title">Change log</span><span class="acc-sub" id="changes-sub"></span></summary>
+      <div class="acc-body changelog" id="changelog"></div>
+    </details>
     <div class="credits">
       <p>Made by <b>Chris Krueger</b></p>
       <p><a href="https://github.com/Lib-Chris" target="_blank" rel="noopener">github.com/Lib-Chris</a> · <a href="https://github.com/Lib-Chris/laser-designer" target="_blank" rel="noopener">Source code</a></p>
@@ -329,6 +347,18 @@
     <div class="dialog-actions">
       <div class="spacer"></div>
       <button value="close" class="primary" autofocus>Close</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-new" class="dialog">
+  <form method="dialog">
+    <h2>What's new in Laser Designer <span id="new-version"></span></h2>
+    <ul class="whatsnew" id="new-items"></ul>
+    <div class="dialog-actions">
+      <button value="all" id="new-all">See all changes</button>
+      <div class="spacer"></div>
+      <button value="close" class="primary" autofocus>Got it</button>
     </div>
   </form>
 </dialog>

@@ -30,6 +30,13 @@ To run it from your own computer, serve the `app` folder with any static web ser
   and prints exactly as it looks.
   **Curve text** (a collapsed section) bends it through up to ±360°: arch, smile or a full circle;
   letters stay rigid and are spaced at their middle height so both directions look even.
+- **Offset** (select cut shapes or text; `offsetOutline` in `app/js/combine.js`, using Clipper 6.4.2):
+  adds a cut line a set distance outside or inside, with round or sharp corners. Several selected
+  objects share one merged outline. The outline remembers what it was made from: select it (or the
+  shapes again) and the button becomes *Update offset outline*.
+- **What's new**: `app/js/changelog.js` lists changes, newest first. Anyone who hasn't seen the
+  newest version gets a one-time pop-up (stored as `ld.seenVersion`); the full list is under
+  *Change log* in the About box. Add an entry there with every user-facing change.
 - **Import**: SVG (unfilled strokes become cuts, everything else engraves) and pictures (engrave).
 - **Pictures** (select one; `app/js/trace.js`):
   - *Clean up background*: a background that only looks white (AI images, JPEG noise) would be

@@ -7,7 +7,8 @@ import { SHAPES, CATEGORIES, PATH_KINDS, shapePath, shapeIcon } from './shapes.j
 import { FONTS, WEIGHT_NAMES, fontInfo, nearestWeight, loadFont, textPathData } from './fonts.js';
 import { download, svgToPDF, printSVG } from './export.js';
 import { traceImage, cleanBackground } from './trace.js';
-import { weld, subtract } from './combine.js';
+import { weld, subtract, offsetOutline } from './combine.js';
+import { CHANGES } from './changelog.js';
 
 const PX = 96;
 const PROPS = ['lmode', 'engStyle', 'engWidth', 'kind', 'params', 'lname', 'uid', 'cname'];
@@ -578,6 +579,18 @@ function updateProps() {
   }
 
   const combinable = objs.every(o => !leaves(o).some(l => l.type === 'image' || isOpenPath(l)));
+  $('#offset-opts').hidden = !(combinable && objs.length);
+  if (combinable && objs.length) {
+    const { srcs, outline } = offsetTarget();
+    const opt = { ...offsetOpts, ...outline?.params?.offset };
+    setField('#o-dist', fmt(opt.dist));
+    $$('#o-dir button').forEach(b => b.classList.toggle('active', b.dataset.dir === opt.dir));
+    $$('#o-corner button').forEach(b => b.classList.toggle('active', b.dataset.corner === opt.corner));
+    $('#o-run').textContent = outline ? 'Update offset outline' : 'Make offset outline';
+    $('#o-run').disabled = !srcs.length;
+    $('#offset-note').textContent = !srcs.length ? 'The shapes this outline was made from are gone, so it can\'t be updated.'
+      : srcs.length > 1 ? 'Overlapping parts share one outline.' : '';
+  }
   const canWeld = combinable && (objs.length > 1 || (single && (single.kind === 'text' || single.type === 'group')));
   $('#combine-opts').hidden = !canWeld;
   $('[data-act="weld"]').disabled = !canWeld;
@@ -943,6 +956,47 @@ function subtractSelected() {
   commit();
 }
 
+// ---------------------------------------------------------------- offset
+
+let offsetOpts = { dist: 0.0625, dir: 'out', corner: 'round' };
+const offsetKey = objs => objs.map(o => o.uid).sort().join(',');
+// What the offset tool works on: the selected shapes, or, when an offset outline is selected on
+// its own, the shapes it was made from (so changing the distance updates it).
+function offsetTarget() {
+  const objs = selected(), single = objs.length === 1 ? objs[0] : null;
+  if (single?.kind === 'offset') {
+    const ids = single.params?.offsetOf?.split(',') || [];
+    const srcs = canvas.getObjects().filter(o => ids.includes(o.uid));
+    return { srcs: srcs.length === ids.length ? srcs : [], outline: single };
+  }
+  const key = offsetKey(objs);
+  return { srcs: objs, outline: canvas.getObjects().find(o => o.kind === 'offset' && o.params?.offsetOf === key) || null };
+}
+
+function offsetSelected() {
+  const { srcs, outline } = offsetTarget();
+  if (!srcs.length) return;
+  const opt = { dist: Math.max(0, parseU($('#o-dist').value) || 0), dir: $('#o-dir .active')?.dataset.dir || 'out', corner: $('#o-corner .active')?.dataset.corner || 'round' };
+  if (!opt.dist) return status('Set a distance bigger than 0', true);
+  offsetOpts = opt;
+  const objs = byStack(srcs);
+  canvas.discardActiveObject(); // so each object's SVG is in canvas coordinates
+  const d = offsetOutline(objs, (opt.dir === 'in' ? -1 : 1) * opt.dist * PX, opt.corner === 'round');
+  if (!d) { reselect(outline ? [outline] : objs); return status('Nothing is left: the inside offset is wider than the shape', true); }
+  const o = combinedPath(d, objs[0], `Offset ${fmt(opt.dist)} ${unit().name} ${opt.dir === 'in' ? 'inside' : 'outside'}`);
+  o.set({ kind: 'offset', lmode: 'cut', fillRule: 'evenodd', params: { offsetOf: offsetKey(objs), offset: opt } });
+  styleLeaf(o);
+  const stack = canvas.getObjects();
+  let index;
+  if (outline) { index = stack.indexOf(outline); canvas.remove(outline); }
+  else index = opt.dir === 'out' ? stack.indexOf(objs[0]) : stack.indexOf(objs[objs.length - 1]) + 1; // behind / on top
+  canvas.insertAt(o, index);
+  canvas.setActiveObject(o); // stays selected so the distance can be changed and updated
+  canvas.requestRenderAll();
+  status(`Offset outline ${outline ? 'updated' : 'made'}`);
+  commit();
+}
+
 const ACTIONS = {
   weld: weldSelected,
   subtract: subtractSelected,
@@ -1267,6 +1321,20 @@ $('#btn-undo').onclick = undo;
 $('#btn-redo').onclick = redo;
 $('#btn-settings').onclick = openSettings;
 $('#btn-about').onclick = () => $('#dlg-about').showModal();
+// change log in the About box, and a one-time What's new note for each new version
+$('#changelog').innerHTML = CHANGES.map(c => `<h5>Version ${c.version} <span>${c.date}</span></h5><ul>${c.items.map(i => `<li>${i}</li>`).join('')}</ul>`).join('');
+$('#changes-sub').textContent = `Version ${CHANGES[0].version}, ${CHANGES[0].date}`;
+$('#new-version').textContent = CHANGES[0].version;
+$('#new-items').innerHTML = CHANGES[0].items.map(i => `<li>${i}</li>`).join('');
+$('#dlg-new').addEventListener('close', () => {
+  try { localStorage.setItem('ld.seenVersion', CHANGES[0].version); } catch { /* ok */ }
+  if ($('#dlg-new').returnValue === 'all') { $('#acc-changes').open = true; $('#dlg-about').showModal(); }
+});
+{
+  let seen = null;
+  try { seen = localStorage.getItem('ld.seenVersion'); } catch { /* private mode: show it */ }
+  if (seen !== CHANGES[0].version && window.parent === window) $('#dlg-new').showModal(); // not inside the test page
+}
 $('#btn-send').onclick = openSend;
 $('#send-print').onclick = () => { printSVG(buildSVG(), settings.bedW, settings.bedH); $('#dlg-send').close(); };
 $('#send-pdf').onclick = exportPDF;
@@ -1297,6 +1365,8 @@ $('#c-run').onclick = cleanSelected;
 $('#c-reset').onclick = restoreOriginal;
 $('#t-mode').addEventListener('change', e => ($('#row-sens').hidden = e.target.value === 'alpha'));
 $('#t-run').onclick = traceSelected;
+$('#o-run').onclick = offsetSelected;
+for (const id of ['#o-dir', '#o-corner']) $$(id + ' button').forEach(b => (b.onclick = () => $$(id + ' button').forEach(x => x.classList.toggle('active', x === b))));
 // accordions remember whether they were left open
 for (const d of $$('details.acc')) {
   try { const v = localStorage.getItem('ld.' + d.id); if (v !== null) d.open = v === '1'; } catch { /* default */ }

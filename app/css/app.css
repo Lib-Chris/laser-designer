@@ -237,6 +237,13 @@ input[type="range"] { padding: 0 !important; border: 0 !important; accent-color:
 .about-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .about-head h2 { margin: 0; }
 .about-head .note { margin: 2px 0 0; }
+#acc-changes { margin: 12px 0; }
+.changelog { max-height: 40vh; overflow-y: auto; }
+.changelog h5 { margin: 10px 0 4px; font-size: 13px; }
+.changelog h5:first-child { margin-top: 0; }
+.changelog h5 span { color: #6b7280; font-weight: 400; }
+.changelog ul, .whatsnew { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.whatsnew { gap: 10px; font-size: 14px; line-height: 1.45; }
 .credits { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); line-height: 1.7; }
 .credits p { margin: 0; }
 .credits a { color: var(--accent); text-decoration: none; }
