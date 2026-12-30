@@ -165,7 +165,16 @@ try {
     return new w.MouseEvent('mousedown', { clientX: rect.left + q.x, clientY: rect.top + q.y }); };
   const hb = LD.geomBBox(hz);
   ok(c.findTarget(at(tx.getCenterPoint())) === tx, 'click in the heart\'s open middle selects the text behind it');
-  ok(c.findTarget(at(new w.fabric.Point(hb.left, (hb.top + hb.bottom) * 0.42))) === hz || c.findTarget(at(new w.fabric.Point(hb.left + 1, hb.top + hb.height * 0.3))) === hz, 'click on the heart\'s line selects the heart');
+  // aim at points that are on the heart's outline: the end points of its path commands
+  const hm = hz.calcTransformMatrix();
+  const onLine = hz.path.filter(cmd => cmd.length > 2).map(cmd => w.fabric.util.transformPoint(
+    new w.fabric.Point(cmd[cmd.length - 2] - hz.pathOffset.x, cmd[cmd.length - 1] - hz.pathOffset.y), hm));
+  // mouse events carry whole pixels, so step 1.5 screen pixels toward the middle; otherwise
+  // rounding can put a point on the very top or left edge just outside the heart's box
+  const hcx = hz.getCenterPoint(), step = 1.5 / c.getZoom();
+  const nudge = pt => { const dx = hcx.x - pt.x, dy = hcx.y - pt.y, l = Math.hypot(dx, dy) || 1; return new w.fabric.Point(pt.x + dx / l * step, pt.y + dy / l * step); };
+  const hits = onLine.map(nudge).filter(pt => c.findTarget(at(pt)) === hz).length;
+  ok(hits === onLine.length, `click on the heart's line selects the heart (${hits} of ${onLine.length} points)`);
   ok(c.findTarget(at(new w.fabric.Point(hb.left + hb.width * 0.15, hb.bottom - hb.height * 0.1))) == null, 'click in empty space inside the heart\'s box selects nothing');
   LD.reselect([hz]);
   ok(c.findTarget(at(new w.fabric.Point(hb.left + hb.width * 0.15, hb.bottom - hb.height * 0.1))) === hz, 'a selected heart can still be dragged from inside its box');
